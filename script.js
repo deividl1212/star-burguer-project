@@ -5,11 +5,11 @@
      Os valores reais (WhatsApp, Instagram, Supabase) ficam em config.js,
      na raiz do projeto — é o único lugar que precisa ser editado. */
   var CFG = window.STAR_BURGUER_CONFIG || {};
-    var WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "5599999999999";
+  var WHATSAPP_NUMBER = CFG.WHATSAPP_NUMBER || "5599999999999";
   var INSTAGRAM_URL = CFG.INSTAGRAM_URL || "https://instagram.com/starburguer";
-    var PIX_KEY = CFG.PIX_KEY || "57.123.860/0001-30";
+  var PIX_KEY = CFG.PIX_KEY || "57.123.860/0001-30";
   var PIX_TITULAR = CFG.PIX_TITULAR || "Ernandes Gomes de Souza";
-    var PIX_BANCO = CFG.PIX_BANCO || "Banco Inter";
+  var PIX_BANCO = CFG.PIX_BANCO || "Banco Inter";
   var ENDERECO_LOJA = "Rua Santa Clara, 424, Pioneiros Catarinenses, Cascavel-PR";
   var SUPABASE_URL = CFG.SUPABASE_URL || "SUA_URL_DO_SUPABASE";
   var SUPABASE_ANON_KEY = CFG.SUPABASE_ANON_KEY || "SUA_CHAVE_ANON_DO_SUPABASE";
@@ -94,7 +94,7 @@
     var client = getSupabaseClient();
     if (!client) return Promise.resolve(false);
 
-        return client
+    return client
       .from("kits")
       .select("id, nome, descricao, tier, ativo, ordem, destaque, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
       .eq("ativo", true)
@@ -115,7 +115,7 @@
             tierColor: TIER_COLORS[row.tier] || TIER_COLORS.ouro,
             desc: row.descricao,
             destaque: !!row.destaque,
-                        opcoes: opcoesOrdenadas.map(function(o){
+            opcoes: opcoesOrdenadas.map(function(o){
               return { label: o.label, preco: Number(o.preco), precoPromocional: o.preco_promocional != null ? Number(o.preco_promocional) : null, itens: o.itens || [], tamanho: o.tamanho || null };
             })
           };
@@ -133,22 +133,22 @@
   var activeKitId = null;
   var activeOptIndex = 0;
   var activeQty = 1;
-    var activeAdicionaisQtd = {}; // { adicionalId: quantidade }
+  var activeAdicionaisQtd = {}; // { adicionalId: quantidade }
   var adicionaisCache = [];
   var deliveryType = "entrega"; // ou "retirada"
   var paymentMethod = null;
   var needsChange = null; // true = precisa troco, false = não precisa, null = não escolhido ainda
   var trocoPara = "";
-    var appliedCoupon = null; // { cupom_id, codigo, tipo_desconto, valor, aplica_todos_kits, kits_aplicaveis }
-      var appliedPremioRoleta = null; // { premio_nome, premio_tipo, premio_valor }
-    var premioLink = null; // prêmio aplicado pelo link: { token, telefone, nome }
+  var appliedCoupon = null; // { cupom_id, codigo, tipo_desconto, valor, aplica_todos_kits, kits_aplicaveis }
+  var appliedPremioRoleta = null; // { premio_nome, premio_tipo, premio_valor }
+  var premioLink = null; // prêmio aplicado pelo link: { token, telefone, nome }
   var premioGuardado = null; // prêmio da roleta guardado quando o cliente escolhe um cupom comum
   var pedidoDraftId = null; // id do pedido salvo como rascunho, criado ao escolher forma de pagamento
   var selectedBairroId = null;
   var bairrosCache = [];
 
   /* ============ HELPERS ============ */
- function brl(v){
+  function brl(v){
     return "R$ " + v.toFixed(2).replace(".", ",");
   }
 
@@ -246,7 +246,7 @@
         '<h3>' + promo.titulo + '</h3>' +
         (promo.descricao ? '<p>' + promo.descricao + '</p>' : '') +
         '<div class="promo-banner-brinde">🎁 Leve grátis: ' + promo.quantidade_brinde + 'x ' + promo.item_brinde + '</div>' +
-       (promo.texto_validade ? '<span class="promo-banner-validade">' + promo.texto_validade + '</span>' : '') +
+        (promo.texto_validade ? '<span class="promo-banner-validade">' + promo.texto_validade + '</span>' : '') +
       '</div>';
   }
 
@@ -267,7 +267,7 @@
       });
   }
 
- function findBairro(id){ return bairrosCache.find(function(b){ return b.id === id; }); }
+  function findBairro(id){ return bairrosCache.find(function(b){ return b.id === id; }); }
 
   /* ============ ADICIONAIS ============ */
   function carregarAdicionais(){
@@ -275,7 +275,7 @@
     var client = getSupabaseClient();
     if (!client) return;
 
-               client
+    client
       .from("adicionais")
       .select("id, nome, preco, tamanho, aplica_todos_tamanhos, ordem, ativo")
       .eq("ativo", true)
@@ -288,7 +288,7 @@
 
   function findAdicional(id){ return adicionaisCache.find(function(a){ return a.id === id; }); }
 
-      function adicionaisParaOpcao(opt, kitId){
+  function adicionaisParaOpcao(opt, kitId){
     return adicionaisCache.filter(function(a){
       if (a.modo_abrangencia === "kits"){
         return (a.kits_aplicaveis || []).indexOf(kitId) !== -1;
@@ -428,7 +428,7 @@
     }
   }
 
-    function taxaEntregaAtual(){
+  function taxaEntregaAtual(){
     if (deliveryType !== "entrega") return 0;
     if (appliedPremioRoleta && appliedPremioRoleta.premio_tipo === "frete_gratis") return 0;
     var b = findBairro(selectedBairroId);
@@ -438,7 +438,7 @@
   /* ============ RENDER: MENU ============ */
   function renderMenu(){
     var list = document.getElementById("menuList");
-   list.innerHTML = KITS.map(function(kit){
+    list.innerHTML = KITS.map(function(kit){
       var precosEfetivos = kit.opcoes.map(function(o){ return o.precoPromocional != null ? o.precoPromocional : o.preco; });
       var min = Math.min.apply(null, precosEfetivos);
       var multi = kit.opcoes.length > 1;
@@ -470,7 +470,7 @@
 
 
   /* ============ PRODUTO (MODAL) ============ */
-    function openProduct(kitId){
+  function openProduct(kitId){
     var kit = findKit(kitId);
     activeKitId = kitId;
     activeOptIndex = 0;
@@ -513,7 +513,7 @@
         ) +
         '<div class="includes-title">O que está incluso</div>' +
         '<ul class="includes">' + opt.itens.map(function(it){ return "<li>" + it + "</li>"; }).join("") + '</ul>' +
-                                                (adicionaisParaOpcao(opt, kit.id).length > 0 ?
+        (adicionaisParaOpcao(opt, kit.id).length > 0 ?
           '<div class="includes-title">Adicionais (opcional)</div>' +
           '<div class="adicionais-list" id="adicionaisList">' +
             adicionaisParaOpcao(opt, kit.id).map(function(a){
@@ -536,7 +536,7 @@
             '<button id="qtyMinus">−</button><span id="qtyValue">' + activeQty + '</span><button id="qtyPlus">+</button>' +
           '</div>' +
         '</div>' +
-            '</div>' +
+      '</div>' +
       '<div class="sheet-footer">' +
         '<button type="button" class="btn-share-kit" id="shareKitBtn"> Compartilhar Kit </button>' +
         '<button class="btn-primary" id="addToCartBtn">Adicionar · <span id="addToCartPrice" class="num"></span></button>' +
@@ -557,7 +557,7 @@
     document.getElementById("qtyPlus").addEventListener("click", function(){
       activeQty++; updateQtyUI(kit);
     });
-        document.querySelectorAll(".adicionalQtyMinus").forEach(function(btn){
+    document.querySelectorAll(".adicionalQtyMinus").forEach(function(btn){
       btn.addEventListener("click", function(){
         var id = this.getAttribute("data-adic");
         var atual = activeAdicionaisQtd[id] || 0;
@@ -577,7 +577,7 @@
         updateQtyUI(kit);
       });
     });
-        document.getElementById("addToCartBtn").addEventListener("click", function(){
+    document.getElementById("addToCartBtn").addEventListener("click", function(){
       var adicionaisEscolhidos = [];
       Object.keys(activeAdicionaisQtd).forEach(function(id){
         for (var i = 0; i < activeAdicionaisQtd[id]; i++){
@@ -594,7 +594,7 @@
     updateQtyUI(kit);
   }
 
-    function compartilharKit(kit){
+  function compartilharKit(kit){
     var opt = kit.opcoes[activeOptIndex];
     var precoEfetivo = precoEfetivoOpcao(opt);
     var temPromo = opt.precoPromocional != null;
@@ -655,7 +655,7 @@
     document.getElementById("productOverlay").classList.remove("open");
   }
 
- /* ============ CARRINHO ============ */
+  /* ============ CARRINHO ============ */
   function chaveAdicionais(ids){
     return (ids || []).slice().sort().join(",");
   }
@@ -671,7 +671,7 @@
     renderFloatingCart();
   }
 
-    function agruparAdicionais(adicionaisIds){
+  function agruparAdicionais(adicionaisIds){
     var contagem = {};
     (adicionaisIds || []).forEach(function(id){
       contagem[id] = (contagem[id] || 0) + 1;
@@ -747,7 +747,7 @@
         cart.map(function(item, idx){
           var kit = findKit(item.kitId);
           var opt = kit.opcoes[item.optIndex];
-                    var nomesAdicionais = agruparAdicionais(item.adicionaisIds);
+          var nomesAdicionais = agruparAdicionais(item.adicionaisIds);
           return '<div class="cart-item" data-idx="' + idx + '">' +
             '<svg class="cart-item-icon" viewBox="0 0 64 64"><use href="#burger-icon"/></svg>' +
             '<div class="cart-item-info">' +
@@ -815,7 +815,7 @@
       '<h2>Finalizar pedido</h2>' +
       '<p class="desc">Preencha seus dados. Você será direcionado ao WhatsApp com o pedido já pronto.</p>' +
 
-            '<div class="field"><label>Entrega ou retirada</label>' +
+      '<div class="field"><label>Entrega ou retirada</label>' +
         '<div class="toggle-row">' +
           '<button type="button" class="toggle-btn ' + (deliveryType==="entrega"?"active":"") + '" id="toggleEntrega">Entrega</button>' +
           '<button type="button" class="toggle-btn ' + (deliveryType==="retirada"?"active":"") + '" id="toggleRetirada">Retirada</button>' +
@@ -855,21 +855,21 @@
 
       '<div class="field" id="fieldTelefone"><label>Telefone</label><input type="tel" id="inputTelefone" placeholder="(00) 00000-0000"><span class="error-text">Informe um telefone válido.</span></div>' +
 
-     '<div class="form-row">' +
-       '<div class="field"><label>Data desejada</label><input type="date" id="inputData" min="' + dataLocalHoje() + '"><span class="error-text" id="dataErrorText">Escolha uma data.</span></div>' +
-       '<div class="field"><label>Horário desejado</label><input type="time" id="inputHora"><span class="error-text">Escolha um horário.</span><span class="horario-aviso" id="horarioAviso"></span></div>' +
+      '<div class="form-row">' +
+        '<div class="field"><label>Data desejada</label><input type="date" id="inputData" min="' + dataLocalHoje() + '"><span class="error-text" id="dataErrorText">Escolha uma data.</span></div>' +
+        '<div class="field"><label>Horário desejado</label><input type="time" id="inputHora"><span class="error-text">Escolha um horário.</span><span class="horario-aviso" id="horarioAviso"></span></div>' +
       '</div>' +
 
-            '<div class="field" id="premioRoletaWrap"></div>' +
+      '<div class="field" id="premioRoletaWrap"></div>' +
       '<div class="field" id="cupomFieldWrap"></div>' +
-            '<div class="field" id="fieldPagamento"><label>Forma de pagamento</label>' +
+      '<div class="field" id="fieldPagamento"><label>Forma de pagamento</label>' +
         '<div class="pay-grid">' +
           '<div class="pay-opt ' + (paymentMethod==="Pix"?"active":"") + '" data-pay="Pix">Pix</div>' +
           '<div class="pay-opt ' + (paymentMethod==="Dinheiro"?"active":"") + '" data-pay="Dinheiro">Dinheiro</div>' +
           '<div class="pay-opt ' + (paymentMethod==="Cartão"?"active":"") + '" data-pay="Cartão">Cartão</div>' +
         '</div>' +
         '<span class="error-text">Escolha a forma de pagamento.</span>' +
-                '<div class="pix-key-box" id="pixKeyBox" style="display:' + (paymentMethod==="Pix"?"flex":"none") + ';">' +
+        '<div class="pix-key-box" id="pixKeyBox" style="display:' + (paymentMethod==="Pix"?"flex":"none") + ';">' +
           '<div class="pix-key-info">' +
             '<span class="pix-key-label">Chave Pix (CNPJ)</span>' +
             '<span class="pix-key-value" id="pixKeyValue">' + PIX_KEY + '</span>' +
@@ -897,7 +897,7 @@
       '<div class="field"><label>Observações (opcional)</label><textarea id="inputObs" placeholder="Ex: sem cebola, entregar na portaria..."></textarea></div>' +
       '</div>' +
       '<div class="sheet-footer" id="checkoutFooter"></div>';
-document.getElementById("closeCheckout").addEventListener("click", closeCheckout);
+    document.getElementById("closeCheckout").addEventListener("click", closeCheckout);
     document.getElementById("toggleEntrega").addEventListener("click", function(){
       deliveryType = "entrega";
       atualizarTipoEntregaUI();
@@ -906,7 +906,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
       deliveryType = "retirada";
       atualizarTipoEntregaUI();
     });
-               sheet.querySelectorAll("[data-pay]").forEach(function(el){
+    sheet.querySelectorAll("[data-pay]").forEach(function(el){
       el.addEventListener("click", function(){
         paymentMethod = el.getAttribute("data-pay");
         atualizarPagamentoUI();
@@ -926,10 +926,10 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
       });
     }
 
-        renderCupomField();
+    renderCupomField();
     renderPremioRoletaBanner();
 
-        var inputTelefoneEl = document.getElementById("inputTelefone");
+    var inputTelefoneEl = document.getElementById("inputTelefone");
     if (premioLink){
       if (inputTelefoneEl && premioLink.telefone) inputTelefoneEl.value = premioLink.telefone;
       var inputNomeEl = document.getElementById("inputNome");
@@ -1160,34 +1160,48 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     });
   }
 
-    function calcularDesconto(){
+  /* ============ DESCONTO (cupom e prêmio da roleta) ============
+     Itens cuja opção está com preço promocional NÃO recebem cupom nem prêmio da roleta.
+     O desconto é calculado só sobre os itens sem promoção (kit + adicionais). */
+  function itemEmPromocao(item){
+    var kit = findKit(item.kitId);
+    if (!kit) return false;
+    var opt = kit.opcoes[item.optIndex];
+    return !!opt && opt.precoPromocional != null;
+  }
+
+  function temItemEmPromocao(){
+    return cart.some(itemEmPromocao);
+  }
+
+  // Soma só os itens SEM promoção (opcionalmente filtrando por kits elegíveis)
+  function baseSemPromocao(kitsElegiveis){
+    return cart.reduce(function(sum, item){
+      if (itemEmPromocao(item)) return sum;
+      if (kitsElegiveis && kitsElegiveis.indexOf(item.kitId) === -1) return sum;
+      return sum + precoUnitItem(item) * item.qty;
+    }, 0);
+  }
+
+  function calcularDesconto(){
     if (appliedPremioRoleta && (appliedPremioRoleta.premio_tipo === "desconto_percentual" || appliedPremioRoleta.premio_tipo === "desconto_fixo")){
-      var baseTotalPremio = cartTotal();
+      var baseTotalPremio = baseSemPromocao(null);
       if (appliedPremioRoleta.premio_tipo === "desconto_percentual"){
         return baseTotalPremio * (appliedPremioRoleta.premio_valor / 100);
       }
       return Math.min(appliedPremioRoleta.premio_valor, baseTotalPremio);
     }
     if (!appliedCoupon) return 0;
-    var baseTotal;
-    if (appliedCoupon.aplica_todos_kits){
-      baseTotal = cartTotal();
-    } else {
-      var elegiveis = appliedCoupon.kits_aplicaveis || [];
-      baseTotal = cart.reduce(function(sum, item){
-        if (elegiveis.indexOf(item.kitId) !== -1){
-          return sum + precoUnitItem(item) * item.qty;
-        }
-        return sum;
-      }, 0);
-    }
+    var baseTotal = appliedCoupon.aplica_todos_kits
+      ? baseSemPromocao(null)
+      : baseSemPromocao(appliedCoupon.kits_aplicaveis || []);
     if (appliedCoupon.tipo_desconto === "percentual"){
       return baseTotal * (appliedCoupon.valor / 100);
     }
     return Math.min(appliedCoupon.valor, baseTotal);
   }
 
-    function atualizarTipoEntregaUI(){
+  function atualizarTipoEntregaUI(){
     document.getElementById("toggleEntrega").classList.toggle("active", deliveryType === "entrega");
     document.getElementById("toggleRetirada").classList.toggle("active", deliveryType === "retirada");
 
@@ -1215,9 +1229,10 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     var total = cartTotal() - desconto + taxa;
 
     footer.innerHTML =
-            ((appliedCoupon || (appliedPremioRoleta && (appliedPremioRoleta.premio_tipo === "desconto_percentual" || appliedPremioRoleta.premio_tipo === "desconto_fixo"))) ?
+      ((appliedCoupon || (appliedPremioRoleta && (appliedPremioRoleta.premio_tipo === "desconto_percentual" || appliedPremioRoleta.premio_tipo === "desconto_fixo"))) ?
         '<div class="cart-summary-row" style="font-size:0.85rem; font-weight:600;"><span>Subtotal</span><span class="num">' + brl(cartTotal()) + '</span></div>' +
-        '<div class="cart-summary-row" style="font-size:0.85rem; font-weight:600; color:var(--gold);"><span>Desconto (' + (appliedCoupon ? appliedCoupon.codigo : "prêmio da roleta") + ')</span><span class="num">-' + brl(desconto) + '</span></div>'
+        '<div class="cart-summary-row" style="font-size:0.85rem; font-weight:600; color:var(--gold);"><span>Desconto (' + (appliedCoupon ? appliedCoupon.codigo : "prêmio da roleta") + ')</span><span class="num">-' + brl(desconto) + '</span></div>' +
+        (temItemEmPromocao() ? '<p class="badge-note" style="margin:0 0 10px; text-align:left;">⚠️ Cupom e prêmio não se aplicam a itens em promoção.</p>' : "")
         : "") +
       (deliveryType === "entrega" ?
         '<div class="cart-summary-row" style="font-size:0.85rem; font-weight:600;"><span>Taxa de entrega</span><span class="num">' + (selectedBairroId ? brl(taxa) : "—") + '</span></div>'
@@ -1229,7 +1244,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     document.getElementById("sendOrderBtn").addEventListener("click", trySendOrder);
   }
 
-    function atualizarPagamentoUI(){
+  function atualizarPagamentoUI(){
     document.getElementById("checkoutSheet").querySelectorAll("[data-pay]").forEach(function(el){
       el.classList.toggle("active", el.getAttribute("data-pay") === paymentMethod);
     });
@@ -1278,7 +1293,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     }
   }
 
-    function montarItensPedido(){
+  function montarItensPedido(){
     return cart.map(function(item){
       var kit = findKit(item.kitId);
       var opt = kit.opcoes[item.optIndex];
@@ -1292,7 +1307,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     });
   }
 
-    function montarPayloadPedido(){
+  function montarPayloadPedido(){
     var nome = document.getElementById("inputNome") ? document.getElementById("inputNome").value.trim() : "";
     var telefoneRaw = document.getElementById("inputTelefone") ? document.getElementById("inputTelefone").value.trim() : "";
     var telefone = telefoneRaw.replace(/\D/g, "");
@@ -1307,7 +1322,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     };
   }
 
-    function salvarRascunhoPedido(){
+  function salvarRascunhoPedido(){
     var client = getSupabaseClient();
     if (!client) return;
 
@@ -1367,14 +1382,14 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
       setInvalid("fieldNumero", numero.length === 0);
       setInvalid("fieldBairro", !selectedBairroId);
     }
-        var telefoneDigits = telefone.replace(/\D/g, "");
+    var telefoneDigits = telefone.replace(/\D/g, "");
     setInvalid("fieldTelefone", telefoneDigits.length < 10);
     setInvalid("fieldPagamento", !paymentMethod);
     if (paymentMethod === "Dinheiro" && needsChange === true){
       setInvalid("fieldTrocoValor", !trocoPara || parseFloat(trocoPara) <= 0);
     }
 
-   var dataField = document.getElementById("inputData");
+    var dataField = document.getElementById("inputData");
     var dataErrorText = document.getElementById("dataErrorText");
     var hojeStr = dataLocalHoje();
     if (!data){
@@ -1396,13 +1411,13 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     if (!hora){ horaField.style.borderColor = "var(--red)"; valid = false; }
     else { horaField.style.borderColor = ""; }
 
-        if (!valid){ showToast("Confira os campos destacados"); return; }
+    if (!valid){ showToast("Confira os campos destacados"); return; }
 
-       salvarPedidoNoBanco(nome, telefone);
+    salvarPedidoNoBanco(nome, telefone);
     if (appliedPremioRoleta){
       var clientPremio = getSupabaseClient();
       if (clientPremio){
-               var chamadaPremio = premioLink
+        var chamadaPremio = premioLink
           ? clientPremio.rpc("marcar_premio_usado_por_token", { p_token: premioLink.token })
           : clientPremio.rpc("marcar_premio_usado", { p_telefone: telefone.replace(/\D/g, "") });
         chamadaPremio.then(function(res){
@@ -1411,7 +1426,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
       }
     }
 
-   var msg = buildWhatsAppMessage({ nome: nome, endereco: endereco, numero: numero, telefone: telefone, data: data, hora: hora, obs: obs });
+    var msg = buildWhatsAppMessage({ nome: nome, endereco: endereco, numero: numero, telefone: telefone, data: data, hora: hora, obs: obs });
     var url = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg);
     window.open(url, "_blank");
 
@@ -1427,9 +1442,9 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
       }
     }
 
-        var eraRetirada = deliveryType === "retirada";
+    var eraRetirada = deliveryType === "retirada";
 
-               cart = [];
+    cart = [];
     appliedCoupon = null;
     appliedPremioRoleta = null;
     pedidoDraftId = null;
@@ -1438,9 +1453,9 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     trocoPara = "";
     renderFloatingCart();
     closeCheckout();
-        premioLink = null;
+    premioLink = null;
     premioGuardado = null;
-        premioGuardado = null;
+    premioGuardado = null;
     showToast("Pedido enviado! Confirme no WhatsApp.");
 
     if (eraRetirada){
@@ -1461,7 +1476,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     cart.forEach(function(item){
       var kit = findKit(item.kitId);
       var opt = kit.opcoes[item.optIndex];
-            var nomesAdicionais = agruparAdicionais(item.adicionaisIds);
+      var nomesAdicionais = agruparAdicionais(item.adicionaisIds);
       lines.push("• " + item.qty + "x " + kit.nome + " (" + opt.label + ") — " + brl(precoUnitItem(item) * item.qty));
       if (nomesAdicionais.length){
         lines.push("⚠️ *Adicionais:*");
@@ -1470,7 +1485,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
         });
       }
     });
-       lines.push("");
+    lines.push("");
     var descontoMsg = calcularDesconto();
     var taxaMsg = taxaEntregaAtual();
     if (appliedCoupon || appliedPremioRoleta || (deliveryType === "entrega" && taxaMsg > 0)){
@@ -1520,7 +1535,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     return lines.join("\n");
   }
 
-    function mostrarEnderecoRetirada(){
+  function mostrarEnderecoRetirada(){
     var enderecoCodificado = encodeURIComponent(ENDERECO_LOJA);
     var linkMaps = "https://www.google.com/maps/search/?api=1&query=" + enderecoCodificado;
     var linkWaze = "https://waze.com/ul?q=" + enderecoCodificado + "&navigate=yes";
@@ -1533,7 +1548,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
         '<button class="sheet-close" id="closeRetirada">✕</button>' +
         '<div class="sheet-scroll" style="text-align:center;">' +
           '<div style="font-size:2.4rem; margin-bottom:6px;">📍</div>' +
-             '<h2>Endereço para retirada</h2>' +
+          '<h2>Endereço para retirada</h2>' +
           '<p class="desc">' + ENDERECO_LOJA + '</p>' +
           '<div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">' +
             '<button class="btn-primary" id="btnCopiarEndereco">Copiar endereço</button>' +
@@ -1558,7 +1573,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
       });
     });
   }
-  
+
   /* ============ EMBERS (efeito visual) ============ */
   function spawnEmbers(containerId, count){
     var wrap = document.getElementById(containerId);
@@ -1574,7 +1589,7 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
     }
   }
 
-    /* ============ CARROSSEL DE BANNERS (promoções) ============ */
+  /* ============ CARROSSEL DE BANNERS (promoções) ============ */
   function carregarBanners(){
     if (!supabaseConfigurado()) return;
     var client = getSupabaseClient();
@@ -1718,14 +1733,14 @@ document.getElementById("closeCheckout").addEventListener("click", closeCheckout
   });
 
   renderFloatingCart();
-      spawnEmbers("embersWelcome", 16);
+  spawnEmbers("embersWelcome", 16);
   carregarBanners();
   aplicarPremioDoLink();
   spawnEmbers("embers", 14);
 
   // Mostra o cardápio imediatamente com os dados locais (fallback) e,
   // se o Supabase estiver configurado, atualiza assim que os dados reais chegarem.
- renderMenu();
+  renderMenu();
   if (supabaseConfigurado()){
     document.getElementById("menuList").innerHTML = '<p style="text-align:center; color:var(--cream-dim); font-size:0.85rem;">Carregando cardápio...</p>';
     carregarKitsDoSupabase().then(function(){ renderMenu(); });
