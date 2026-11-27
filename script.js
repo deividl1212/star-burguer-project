@@ -1626,6 +1626,60 @@
     }
   }
 
+  /* Relógio de contagem regressiva (configurado por banner no admin) */
+  function criarContador(b){
+    var fim = b.fim_em ? new Date(b.fim_em).getTime() : NaN;
+    if (!b.contador_ativo || isNaN(fim)) return null;
+
+    var box = document.createElement("div");
+    box.className = "promo-countdown";
+    box.setAttribute("data-fim", String(fim));
+    box.setAttribute("role", "timer");
+
+    var titulo = document.createElement("p");
+    titulo.className = "promo-countdown-title";
+    titulo.textContent = b.contador_texto || "As ofertas expiram em:";
+    box.appendChild(titulo);
+
+    var grade = document.createElement("div");
+    grade.className = "promo-countdown-grid";
+    [["d", "Dias"], ["h", "Horas"], ["m", "Min"], ["s", "Seg"]].forEach(function(u){
+      var cel = document.createElement("div");
+      cel.className = "promo-countdown-cell";
+      cel.innerHTML = '<span class="promo-countdown-num" data-u="' + u[0] + '">00</span><span class="promo-countdown-label">' + u[1] + '</span>';
+      grade.appendChild(cel);
+    });
+    box.appendChild(grade);
+    return box;
+  }
+
+  var contadorTimer = null;
+  function atualizarContadores(){
+    var caixas = document.querySelectorAll(".promo-countdown[data-fim]");
+    if (!caixas.length){ clearInterval(contadorTimer); contadorTimer = null; return; }
+    var agora = Date.now();
+    caixas.forEach(function(box){
+      var resta = Math.max(0, Math.floor((Number(box.getAttribute("data-fim")) - agora) / 1000));
+      var v = { d: Math.floor(resta / 86400), h: Math.floor(resta % 86400 / 3600), m: Math.floor(resta % 3600 / 60), s: resta % 60 };
+      Object.keys(v).forEach(function(k){
+        var el = box.querySelector('[data-u="' + k + '"]');
+        var txt = v[k] < 10 ? "0" + v[k] : String(v[k]);
+        if (el && el.textContent !== txt) el.textContent = txt;
+      });
+      if (resta === 0){
+        box.removeAttribute("data-fim");
+        box.classList.add("encerrado");
+        box.querySelector(".promo-countdown-title").textContent = "Oferta encerrada";
+      }
+    });
+  }
+  function iniciarContadores(){
+    atualizarContadores();
+    if (!contadorTimer && document.querySelector(".promo-countdown[data-fim]")){
+      contadorTimer = setInterval(atualizarContadores, 1000);
+    }
+  }
+
   function renderBanners(lista){
     var menu = document.getElementById("menuList");
     var main = menu ? menu.closest("main") : null;
@@ -1644,6 +1698,9 @@
     lista.forEach(function(b, i){
       var slide = document.createElement("div");
       slide.className = "banner-slide";
+
+      var contador = criarContador(b);
+      if (contador) slide.appendChild(contador);
 
       var img = document.createElement("img");
       img.src = b.imagem_url;
@@ -1686,6 +1743,7 @@
     }
 
     main.insertBefore(wrap, main.firstChild);
+    iniciarContadores();
 
     function marcarPonto(){
       if (!track.clientWidth) return;

@@ -41,17 +41,20 @@
   }
 
   function dataBR(iso){
-    return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   }
 
+  // ISO -> "AAAA-MM-DDTHH:MM" no horário de Brasília (para <input type="datetime-local">)
   function dataParaInput(iso){
     if (!iso) return "";
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" })
-      .format(new Date(iso));
+    var p = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(iso)).forEach(function(x){ p[x.type] = x.value; });
+    return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
   }
 
-  function inicioIso(dataStr){ return dataStr ? new Date(dataStr + "T00:00:00-03:00").toISOString() : null; }
-  function fimIso(dataStr){ return dataStr ? new Date(dataStr + "T23:59:59-03:00").toISOString() : null; }
+  // "AAAA-MM-DDTHH:MM" (Brasília) -> ISO
+  function inputParaIso(valor){ return valor ? new Date(valor + ":00-03:00").toISOString() : null; }
 
   function badge(texto, cor){
     return '<span style="display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; letter-spacing:0.3px; margin-right:8px; background:' + cor + '22; color:' + cor + '; border:1px solid ' + cor + ';">' + texto + '</span>';
@@ -111,7 +114,7 @@
             '<img src="' + esc(b.imagem_url) + '" alt="" style="width:96px; height:48px; object-fit:cover; border-radius:6px; flex-shrink:0;">' +
             '<div class="kit-row-info">' +
               '<h3>' + badge(st.txt, st.cor) + esc(b.titulo) + '</h3>' +
-              '<span>' + periodoTxt(b) + ' · ' + linkTxt(b) + '</span>' +
+              '<span>' + periodoTxt(b) + ' · ' + linkTxt(b) + (b.contador_ativo ? ' · ⏱ com relógio' : '') + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="kit-row-actions">' +
@@ -290,10 +293,14 @@
         '</select></div>' +
         '<div class="field" id="fBannerLinkWrap"></div>' +
         '<div class="form-row">' +
-          '<div class="field"><label>Início (opcional)</label><input type="date" id="fBannerInicio" value="' + dataParaInput(b ? b.inicio_em : null) + '"></div>' +
-          '<div class="field"><label>Fim (opcional)</label><input type="date" id="fBannerFim" value="' + dataParaInput(b ? b.fim_em : null) + '"></div>' +
+          '<div class="field"><label>Início (data e hora)</label><input type="datetime-local" id="fBannerInicio" value="' + dataParaInput(b ? b.inicio_em : null) + '"></div>' +
+          '<div class="field"><label>Fim (data e hora)</label><input type="datetime-local" id="fBannerFim" value="' + dataParaInput(b ? b.fim_em : null) + '"></div>' +
         '</div>' +
-        '<span class="hint" style="display:block; margin-bottom:10px;">Com data de fim, o banner sai do ar sozinho no fim desse dia.</span>' +
+        '<span class="hint" style="display:block; margin-bottom:10px;">Horário de Brasília. O banner entra no ar no início e sai sozinho no fim. Deixe em branco para não ter prazo.</span>' +
+        '<div class="toggle-ativo"><input type="checkbox" id="fBannerContador"' + (b && b.contador_ativo ? " checked" : "") + '><label for="fBannerContador" style="margin:0;">⏱ Mostrar relógio de contagem regressiva acima da arte</label></div>' +
+        '<div class="field" id="fBannerContadorWrap"' + (b && b.contador_ativo ? "" : ' style="display:none;"') + '><label>Texto do relógio</label>' +
+          '<input type="text" id="fBannerContadorTexto" maxlength="60" placeholder="AS OFERTAS EXPIRAM EM:" value="' + esc(b && b.contador_texto ? b.contador_texto : "") + '">' +
+          '<span class="hint" style="display:block; margin-top:4px;">O relógio conta até a data e hora de fim (obrigatória com relógio).</span></div>' +
         '<div class="toggle-ativo"><input type="checkbox" id="fBannerAtivo"' + (!b || b.ativo ? " checked" : "") + '><label for="fBannerAtivo" style="margin:0;">Banner ativo (visível no site)</label></div>' +
         '<p class="admin-msg" id="fBannerErro"></p>' +
         '<div class="form-actions">' +
@@ -305,6 +312,9 @@
 
       document.getElementById("fBannerLinkTipo").addEventListener("change", function(){
         desenharCampoLink(this.value, null);
+      });
+      document.getElementById("fBannerContador").addEventListener("change", function(){
+        document.getElementById("fBannerContadorWrap").style.display = this.checked ? "" : "none";
       });
       document.getElementById("btnCancelBanner").addEventListener("click", closeForm);
       document.getElementById("btnSalvarBanner").addEventListener("click", salvar);
@@ -343,6 +353,8 @@
     var inicio = document.getElementById("fBannerInicio").value;
     var fim = document.getElementById("fBannerFim").value;
     var ativo = document.getElementById("fBannerAtivo").checked;
+    var contadorAtivo = document.getElementById("fBannerContador").checked;
+    var contadorTexto = document.getElementById("fBannerContadorTexto").value.trim();
     var linkValor = null;
 
     if (!titulo){ erroForm("Informe o título do banner."); return; }
@@ -358,7 +370,8 @@
       if (!/^https:\/\//i.test(linkValor)){ erroForm("O endereço precisa começar com https://"); return; }
     }
 
-    if (inicio && fim && fim < inicio){ erroForm("A data final não pode ser antes da inicial."); return; }
+    if (inicio && fim && fim <= inicio){ erroForm("O fim precisa ser depois do início."); return; }
+    if (contadorAtivo && !fim){ erroForm("Para mostrar o relógio, informe a data e hora de fim."); return; }
 
     var btn = document.getElementById("btnSalvarBanner");
     btn.disabled = true;
@@ -381,8 +394,10 @@
         link_tipo: tipo,
         link_valor: linkValor,
         ativo: ativo,
-        inicio_em: inicioIso(inicio),
-        fim_em: fimIso(fim)
+        inicio_em: inputParaIso(inicio),
+        fim_em: inputParaIso(fim),
+        contador_ativo: contadorAtivo,
+        contador_texto: contadorTexto || null
       };
       if (novoPath){
         payload.imagem_url = novaUrl;
