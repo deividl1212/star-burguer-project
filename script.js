@@ -457,7 +457,6 @@
               (temPromo ? '<span class="price-old num">' + brl(opcaoDoMenorPreco.preco) + '</span>' : "") +
               '<span class="price-pill num ' + (temPromo ? "price-promo" : "") + '">' + (multi ? "a partir de " : "") + brl(min) + '</span>' +
             '</div>' +
-            (temPromo ? '<span class="promo-aviso-card" style="display:block; font-size:0.68rem; color:var(--cream-dim); margin:6px 0 2px; line-height:1.3;">🏷️ Preço promocional: não acumula com cupons nem prêmios da roleta</span>' : '') +
             '<button class="kit-cta" data-open="' + kit.id + '">Ver kit</button>' +
           '</div>' +
         '</div>'
@@ -512,9 +511,6 @@
               '</div>';
             })()
         ) +
-        (kit.opcoes.some(function(o){ return o.precoPromocional != null; }) ?
-          '<p class="badge-note" style="margin:0 0 14px; text-align:left;">🏷️ Este kit está em promoção, com o desconto já aplicado no preço. Por isso, ele não acumula com cupons nem com prêmios da roleta.</p>'
-          : '') +
         '<div class="includes-title">O que está incluso</div>' +
         '<ul class="includes">' + opt.itens.map(function(it){ return "<li>" + it + "</li>"; }).join("") + '</ul>' +
         (adicionaisParaOpcao(opt, kit.id).length > 0 ?
