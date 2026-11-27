@@ -430,7 +430,7 @@
 
   function taxaEntregaAtual(){
     if (deliveryType !== "entrega") return 0;
-    if (appliedPremioRoleta && appliedPremioRoleta.premio_tipo === "frete_gratis") return 0;
+    if (premioEmVigor() && premioEmVigor().premio_tipo === "frete_gratis") return 0;
     var b = findBairro(selectedBairroId);
     return b ? Number(b.taxa) : 0;
   }
@@ -457,6 +457,7 @@
               (temPromo ? '<span class="price-old num">' + brl(opcaoDoMenorPreco.preco) + '</span>' : "") +
               '<span class="price-pill num ' + (temPromo ? "price-promo" : "") + '">' + (multi ? "a partir de " : "") + brl(min) + '</span>' +
             '</div>' +
+            (temPromo ? '<span class="promo-aviso-card" style="display:block; font-size:0.68rem; color:var(--cream-dim); margin:6px 0 2px; line-height:1.3;">🏷️ Preço promocional: não acumula com cupons nem prêmios da roleta</span>' : '') +
             '<button class="kit-cta" data-open="' + kit.id + '">Ver kit</button>' +
           '</div>' +
         '</div>'
@@ -511,6 +512,9 @@
               '</div>';
             })()
         ) +
+        (kit.opcoes.some(function(o){ return o.precoPromocional != null; }) ?
+          '<p class="badge-note" style="margin:0 0 14px; text-align:left;">🏷️ Este kit está em promoção, com o desconto já aplicado no preço. Por isso, ele não acumula com cupons nem com prêmios da roleta.</p>'
+          : '') +
         '<div class="includes-title">O que está incluso</div>' +
         '<ul class="includes">' + opt.itens.map(function(it){ return "<li>" + it + "</li>"; }).join("") + '</ul>' +
         (adicionaisParaOpcao(opt, kit.id).length > 0 ?
@@ -1092,6 +1096,14 @@
     var caixa = "background:rgba(212,175,55,0.12); border:2px solid var(--gold); border-radius:12px; padding:12px 16px; font-size:0.88rem; font-weight:600;";
     var apoio = "display:block; font-weight:400; font-size:0.8rem; margin-top:6px; color:var(--cream-dim);";
 
+    if (appliedPremioRoleta && !premioEmVigor()){
+      wrap.innerHTML =
+        '<div style="' + caixa + '">🎁 Você tem um prêmio da roleta (' + appliedPremioRoleta.premio_nome + '), mas ele não vale em pedidos com itens em promoção.' +
+          '<span style="' + apoio + '">O prêmio continua guardado para um pedido sem itens em promoção.</span>' +
+        '</div>';
+      return;
+    }
+
     if (appliedPremioRoleta){
       var p = appliedPremioRoleta;
       var descricao;
@@ -1104,7 +1116,7 @@
       }
       wrap.innerHTML =
         '<div style="' + caixa + '">🎉 Prêmio aplicado! ' + descricao +
-          '<span style="' + apoio + '">Tem um cupom melhor? Digite o código abaixo: ele entra no lugar do prêmio neste pedido, e o prêmio fica guardado para o próximo.</span>' +
+          (temItemEmPromocao() ? '<span style="' + apoio + '">⚠️ O prêmio não vale para os kits em promoção.</span>' : '') + '<span style="' + apoio + '">Tem um cupom melhor? Digite o código abaixo: ele entra no lugar do prêmio neste pedido, e o prêmio fica guardado para o próximo.</span>' +
         '</div>';
       return;
     }
@@ -1174,6 +1186,12 @@
     return cart.some(itemEmPromocao);
   }
 
+  // Prêmio da roleta só vale se houver ao menos um item fora de promoção.
+  // O desconto incide apenas nos itens sem promoção (ver baseSemPromocao).
+  function premioEmVigor(){
+    return (cart.length && cart.every(itemEmPromocao)) ? null : appliedPremioRoleta;
+  }
+
   // Soma só os itens SEM promoção (opcionalmente filtrando por kits elegíveis)
   function baseSemPromocao(kitsElegiveis){
     return cart.reduce(function(sum, item){
@@ -1184,12 +1202,12 @@
   }
 
   function calcularDesconto(){
-    if (appliedPremioRoleta && (appliedPremioRoleta.premio_tipo === "desconto_percentual" || appliedPremioRoleta.premio_tipo === "desconto_fixo")){
+    if (premioEmVigor() && (premioEmVigor().premio_tipo === "desconto_percentual" || premioEmVigor().premio_tipo === "desconto_fixo")){
       var baseTotalPremio = baseSemPromocao(null);
-      if (appliedPremioRoleta.premio_tipo === "desconto_percentual"){
-        return baseTotalPremio * (appliedPremioRoleta.premio_valor / 100);
+      if (premioEmVigor().premio_tipo === "desconto_percentual"){
+        return baseTotalPremio * (premioEmVigor().premio_valor / 100);
       }
-      return Math.min(appliedPremioRoleta.premio_valor, baseTotalPremio);
+      return Math.min(premioEmVigor().premio_valor, baseTotalPremio);
     }
     if (!appliedCoupon) return 0;
     var baseTotal = appliedCoupon.aplica_todos_kits
@@ -1229,7 +1247,7 @@
     var total = cartTotal() - desconto + taxa;
 
     footer.innerHTML =
-      ((appliedCoupon || (appliedPremioRoleta && (appliedPremioRoleta.premio_tipo === "desconto_percentual" || appliedPremioRoleta.premio_tipo === "desconto_fixo"))) ?
+      ((appliedCoupon || (premioEmVigor() && (premioEmVigor().premio_tipo === "desconto_percentual" || premioEmVigor().premio_tipo === "desconto_fixo"))) ?
         '<div class="cart-summary-row" style="font-size:0.85rem; font-weight:600;"><span>Subtotal</span><span class="num">' + brl(cartTotal()) + '</span></div>' +
         '<div class="cart-summary-row" style="font-size:0.85rem; font-weight:600; color:var(--gold);"><span>Desconto (' + (appliedCoupon ? appliedCoupon.codigo : "prêmio da roleta") + ')</span><span class="num">-' + brl(desconto) + '</span></div>' +
         (temItemEmPromocao() ? '<p class="badge-note" style="margin:0 0 10px; text-align:left;">⚠️ Cupom e prêmio não se aplicam a itens em promoção.</p>' : "")
@@ -1414,7 +1432,7 @@
     if (!valid){ showToast("Confira os campos destacados"); return; }
 
     salvarPedidoNoBanco(nome, telefone);
-    if (appliedPremioRoleta){
+    if (premioEmVigor()){
       var clientPremio = getSupabaseClient();
       if (clientPremio){
         var chamadaPremio = premioLink
@@ -1488,20 +1506,20 @@
     lines.push("");
     var descontoMsg = calcularDesconto();
     var taxaMsg = taxaEntregaAtual();
-    if (appliedCoupon || appliedPremioRoleta || (deliveryType === "entrega" && taxaMsg > 0)){
+    if (appliedCoupon || premioEmVigor() || (deliveryType === "entrega" && taxaMsg > 0)){
       lines.push("Subtotal: " + brl(cartTotal()));
       if (appliedCoupon){ lines.push("Cupom aplicado (" + appliedCoupon.codigo + "): -" + brl(descontoMsg)); }
-      if (appliedPremioRoleta && (appliedPremioRoleta.premio_tipo === "desconto_percentual" || appliedPremioRoleta.premio_tipo === "desconto_fixo")){
-        lines.push("🎉 Prêmio da roleta (" + appliedPremioRoleta.premio_nome + "): -" + brl(descontoMsg));
+      if (premioEmVigor() && (premioEmVigor().premio_tipo === "desconto_percentual" || premioEmVigor().premio_tipo === "desconto_fixo")){
+        lines.push("🎉 Prêmio da roleta (" + premioEmVigor().premio_nome + "): -" + brl(descontoMsg));
       }
-      if (deliveryType === "entrega"){ lines.push("Taxa de entrega: " + (taxaMsg === 0 ? "Grátis" : brl(taxaMsg)) + (appliedPremioRoleta && appliedPremioRoleta.premio_tipo === "frete_gratis" ? " (prêmio da roleta)" : "")); }
+      if (deliveryType === "entrega"){ lines.push("Taxa de entrega: " + (taxaMsg === 0 ? "Grátis" : brl(taxaMsg)) + (premioEmVigor() && premioEmVigor().premio_tipo === "frete_gratis" ? " (prêmio da roleta)" : "")); }
       lines.push("💰 *Total: " + brl(cartTotal() - descontoMsg + taxaMsg) + "*");
     } else {
       lines.push("💰 *Total: " + brl(cartTotal()) + "*");
     }
-    if (appliedPremioRoleta && appliedPremioRoleta.premio_tipo === "brinde"){
+    if (premioEmVigor() && premioEmVigor().premio_tipo === "brinde"){
       lines.push("");
-      lines.push("🎁 *BRINDE GANHO NA ROLETA:* " + appliedPremioRoleta.premio_nome + " — conferir na entrega!");
+      lines.push("🎁 *BRINDE GANHO NA ROLETA:* " + premioEmVigor().premio_nome + " — conferir na entrega!");
     }
     lines.push("");
 
