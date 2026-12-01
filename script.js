@@ -1745,12 +1745,25 @@
     main.insertBefore(wrap, main.firstChild);
     iniciarContadores();
 
+    // A altura do carrossel acompanha o slide visível (slides com relógio são mais altos)
+    var slides = track.children;
+    function ajustarAltura(atual){
+      var s = slides[atual];
+      if (s && s.offsetHeight) track.style.height = s.offsetHeight + "px";
+    }
+
     function marcarPonto(){
       if (!track.clientWidth) return;
       var atual = Math.round(track.scrollLeft / track.clientWidth);
       dots.forEach(function(d, k){ d.classList.toggle("active", k === atual); });
+      ajustarAltura(atual);
     }
     track.addEventListener("scroll", function(){ window.requestAnimationFrame(marcarPonto); });
+    window.addEventListener("resize", function(){ window.requestAnimationFrame(marcarPonto); });
+    Array.prototype.forEach.call(track.querySelectorAll("img"), function(img){
+      img.addEventListener("load", marcarPonto);
+    });
+    marcarPonto();
 
     var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var timer = null;

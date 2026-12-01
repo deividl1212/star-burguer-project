@@ -909,6 +909,7 @@
   scroll-snap-type:x mandatory; scroll-behavior:smooth;
   -webkit-overflow-scrolling:touch; scrollbar-width:none;
   border-radius:16px; border:1px solid rgba(212,175,55,0.35);
+  overflow-y:hidden; align-items:flex-start; transition:height .3s ease;
 }
 .banner-track::-webkit-scrollbar{ display:none; }
 .banner-slide{ flex:0 0 100%; scroll-snap-align:start; }
@@ -920,7 +921,7 @@
 .banner-dots button.active{ width:22px; background:var(--gold, #D4AF37); }
 .banner-dots button:focus-visible{ outline:2px solid var(--gold, #D4AF37); outline-offset:2px; }
 @media (prefers-reduced-motion: reduce){
-  .banner-track{ scroll-behavior:auto; }
+  .banner-track{ scroll-behavior:auto; transition:none; }
   .banner-dots button{ transition:none; }
 }
 /* ---------- Relógio de contagem regressiva (acima da arte do banner) ---------- */
