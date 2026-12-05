@@ -1801,7 +1801,6 @@
   document.getElementById("btnSobreWelcome").addEventListener("click", openSobre);
   document.getElementById("btnContatoWelcome").addEventListener("click", openContato);
   document.getElementById("btnInstagramWelcome").addEventListener("click", openInstagram);
-  document.getElementById("brandHome").addEventListener("click", goToWelcome);
   document.getElementById("btnSobreNav").addEventListener("click", openSobre);
   document.getElementById("btnContatoNav").addEventListener("click", openContato);
   document.getElementById("btnInstagramNav").addEventListener("click", openInstagram);
