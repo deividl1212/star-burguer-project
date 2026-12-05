@@ -96,7 +96,7 @@
 
     return client
       .from("kits")
-      .select("id, nome, descricao, tier, ativo, ordem, destaque, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
+      .select("id, nome, descricao, tier, ativo, ordem, destaque, imagem_url, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
       .eq("ativo", true)
       .order("destaque", { ascending: false })
       .order("ordem", { ascending: true })
@@ -115,6 +115,7 @@
             tierColor: TIER_COLORS[row.tier] || TIER_COLORS.ouro,
             desc: row.descricao,
             destaque: !!row.destaque,
+            imagemUrl: row.imagem_url || null,
             opcoes: opcoesOrdenadas.map(function(o){
               return { label: o.label, preco: Number(o.preco), precoPromocional: o.preco_promocional != null ? Number(o.preco_promocional) : null, itens: o.itens || [], tamanho: o.tamanho || null };
             })
@@ -447,8 +448,10 @@
       return (
         '<div class="kit-card ' + (kit.tier === "premium" ? "tier-premium" : "") + (kit.destaque ? " kit-destaque" : "") + '" data-kit="' + kit.id + '">' +
           (kit.destaque ? '<span class="destaque-badge">🔥 Oferta da semana</span>' : '') +
-          '<div class="kit-icon-wrap" style="--tier-color:' + kit.tierColor + '">' +
-            '<svg viewBox="0 0 64 64"><use href="#burger-icon"/></svg>' +
+          '<div class="kit-icon-wrap' + (kit.imagemUrl ? ' has-foto' : '') + '" style="--tier-color:' + kit.tierColor + '">' +
+            (kit.imagemUrl
+              ? '<img src="' + kit.imagemUrl.replace(/"/g, "&quot;") + '" alt="' + kit.nome.replace(/"/g, "&quot;") + '" loading="lazy" decoding="async">'
+              : '<svg viewBox="0 0 64 64"><use href="#burger-icon"/></svg>') +
           '</div>' +
           '<div class="kit-info">' +
             '<h3>' + kit.nome + '</h3>' +

@@ -110,7 +110,7 @@
     kitsList.innerHTML = '<p style="color:var(--cream-dim); font-size:0.85rem;">Carregando...</p>';
         supabase
       .from("kits")
-     .select("id, nome, descricao, tier, ativo, ordem, destaque, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
+     .select("id, nome, descricao, tier, ativo, ordem, destaque, imagem_url, imagem_path, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
       .order("destaque", { ascending: false })
       .order("ordem", { ascending: true })
       .then(function(res){
@@ -177,6 +177,7 @@
     if (!confirm('Excluir o kit "' + kit.nome + '"? Essa ação não pode ser desfeita.')) return;
     supabase.from("kits").delete().eq("id", kitId).then(function(res){
       if (res.error){ showMsg("Erro ao excluir: " + res.error.message, true); return; }
+      if (kit.imagem_path) supabase.storage.from("kits").remove([kit.imagem_path]);
       showMsg("Kit excluído.");
       loadKits();
     });
@@ -262,8 +263,62 @@
     );
   }
 
+  /* ---- Foto do hambúrguer montado (PNG com fundo transparente) ---- */
+  var FOTO_BUCKET = "kits";
+  var fotoKit = null;        // { blob, ext, previewUrl } — nova foto escolhida
+  var removerFotoKit = false;
+
+  function processarFotoKit(file){
+    return new Promise(function(resolve, reject){
+      if (file.size > 15 * 1024 * 1024){ reject(new Error("A imagem é muito grande (máximo 15 MB).")); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var lado = 600; // suficiente para o card, mesmo em telas de alta densidade
+        var escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.naturalWidth * escala);
+        canvas.height = Math.round(img.naturalHeight * escala);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height); // mantém a transparência
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function(blob){
+          if (!blob){ reject(new Error("Não foi possível processar a imagem.")); return; }
+          var ext = blob.type === "image/webp" ? "webp" : "png";
+          resolve({ blob: blob, ext: ext, previewUrl: URL.createObjectURL(blob), tamanhoKb: Math.round(blob.size / 1024) });
+        }, "image/webp", 0.9);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("Esse arquivo não é uma imagem válida.")); };
+      img.src = url;
+    });
+  }
+
+  function previewFotoKitHTML(src){
+    return src
+      ? '<div style="display:flex; align-items:center; gap:12px;">' +
+          '<div style="width:110px; height:96px; border-radius:12px; background:radial-gradient(circle, rgba(245,179,25,0.35), #1a1414 72%); display:flex; align-items:center; justify-content:center;">' +
+            '<img src="' + src + '" alt="" style="max-width:100%; max-height:100%; object-fit:contain;">' +
+          '</div>' +
+          '<button type="button" class="btn-cancel" id="btnRemoverFotoKit" style="padding:6px 12px;">Remover foto</button>' +
+        '</div>'
+      : '<span class="hint">Sem foto: o site mostra o ícone padrão de hambúrguer.</span>';
+  }
+
+  function ligarRemoverFotoKit(){
+    var btn = document.getElementById("btnRemoverFotoKit");
+    if (!btn) return;
+    btn.addEventListener("click", function(){
+      if (fotoKit && fotoKit.previewUrl) URL.revokeObjectURL(fotoKit.previewUrl);
+      fotoKit = null;
+      removerFotoKit = true;
+      document.getElementById("fFotoKit").value = "";
+      document.getElementById("fFotoKitPreview").innerHTML = previewFotoKitHTML(null);
+    });
+  }
+
   function openForm(kitId){
     editingKitId = kitId;
+    fotoKit = null;
+    removerFotoKit = false;
     var kit = kitId ? kitsCache.find(function(k){ return k.id === kitId; }) : null;
     var opcoesIniciais = kit ? (kit.kit_opcoes || []).slice().sort(function(a,b){ return a.ordem - b.ordem; }) : [null];
 
@@ -271,6 +326,11 @@
       '<h2>' + (kit ? "Editar kit" : "Novo kit") + '</h2>' +
       '<div class="field"><label>Nome do kit</label><input type="text" id="fNome" value="' + (kit ? kit.nome.replace(/"/g,"&quot;") : "") + '" placeholder="Ex: Kit Clássico"></div>' +
       '<div class="field"><label>Descrição</label><textarea id="fDescricao" rows="3" placeholder="Descrição que aparece no cardápio">' + (kit ? kit.descricao : "") + '</textarea></div>' +
+      '<div class="field"><label>Foto do hambúrguer montado (aparece no card do kit)</label>' +
+        '<input type="file" id="fFotoKit" accept="image/png,image/webp">' +
+        '<div id="fFotoKitPreview" style="margin-top:8px;">' + previewFotoKitHTML(kit ? kit.imagem_url : null) + '</div>' +
+        '<span class="hint" style="margin-top:4px; display:block;">Use PNG com fundo transparente, de preferência quadrado. A imagem é reduzida automaticamente.</span>' +
+      '</div>' +
       '<div class="form-row">' +
         '<div class="field"><label>Nível (cor no site)</label><select id="fTier">' +
           TIERS.map(function(t){ return '<option value="' + t.value + '" ' + (kit && kit.tier === t.value ? "selected" : "") + '>' + t.label + '</option>'; }).join("") +
@@ -288,6 +348,25 @@
         '<button type="button" class="btn-cancel" id="btnCancelForm">Cancelar</button>' +
         '<button type="button" class="btn-primary" id="btnSaveForm">Salvar</button>' +
       '</div>';
+
+    ligarRemoverFotoKit();
+    document.getElementById("fFotoKit").addEventListener("change", function(){
+      var arquivo = this.files && this.files[0];
+      var prev = document.getElementById("fFotoKitPreview");
+      if (!arquivo) return;
+      prev.innerHTML = '<span class="hint">Processando a imagem...</span>';
+      processarFotoKit(arquivo).then(function(r){
+        if (fotoKit && fotoKit.previewUrl) URL.revokeObjectURL(fotoKit.previewUrl);
+        fotoKit = r;
+        removerFotoKit = false;
+        prev.innerHTML = previewFotoKitHTML(r.previewUrl) + '<span class="hint" style="display:block; margin-top:4px;">Prévia · ' + r.tamanhoKb + ' KB</span>';
+        ligarRemoverFotoKit();
+      }).catch(function(e){
+        fotoKit = null;
+        prev.innerHTML = "";
+        showMsg(e.message, true);
+      });
+    });
 
     document.getElementById("btnCancelForm").addEventListener("click", closeForm);
     document.getElementById("btnAddOpcao").addEventListener("click", function(){
@@ -345,29 +424,74 @@
       return;
     }
    var kitPayload = { nome: nome, descricao: descricao, tier: tier, ativo: ativo, destaque: destaque };
+    var kitAntigo = editingKitId ? kitsCache.find(function(k){ return k.id === editingKitId; }) : null;
+    var pathAntigo = kitAntigo ? kitAntigo.imagem_path : null;
+
+    var btnSalvar = document.getElementById("btnSaveForm");
+    btnSalvar.disabled = true;
+    btnSalvar.textContent = "Salvando...";
+    function falhar(texto){
+      btnSalvar.disabled = false;
+      btnSalvar.textContent = "Salvar";
+      showMsg(texto, true);
+    }
+
+    if (fotoKit){
+      var novoPath = "kit-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + fotoKit.ext;
+      supabase.storage.from(FOTO_BUCKET)
+        .upload(novoPath, fotoKit.blob, { contentType: fotoKit.blob.type, cacheControl: "31536000" })
+        .then(function(up){
+          if (up.error){ falhar("Erro ao enviar a foto: " + up.error.message); return; }
+          kitPayload.imagem_path = novoPath;
+          kitPayload.imagem_url = supabase.storage.from(FOTO_BUCKET).getPublicUrl(novoPath).data.publicUrl;
+          gravarKit(kitPayload, opcoes, pathAntigo, falhar);
+        });
+    } else {
+      if (removerFotoKit){ kitPayload.imagem_url = null; kitPayload.imagem_path = null; }
+      gravarKit(kitPayload, opcoes, removerFotoKit ? pathAntigo : null, falhar);
+    }
+  }
+
+  // pathParaApagar: foto antiga que sai do storage depois que o kit for salvo
+  function gravarKit(kitPayload, opcoes, pathParaApagar, falhar){
+    function depois(kitId){
+      if (pathParaApagar && pathParaApagar !== kitPayload.imagem_path){
+        supabase.storage.from(FOTO_BUCKET).remove([pathParaApagar]);
+      }
+      salvarOpcoes(kitId, opcoes);
+    }
+    function erro(res){
+      if (kitPayload.imagem_path) supabase.storage.from(FOTO_BUCKET).remove([kitPayload.imagem_path]);
+      falhar("Erro ao salvar: " + res.error.message);
+    }
 
     if (editingKitId){
       supabase.from("kits").update(kitPayload).eq("id", editingKitId).then(function(res){
-        if (res.error){ showMsg("Erro ao salvar: " + res.error.message, true); return; }
-        salvarOpcoes(editingKitId, opcoes);
+        if (res.error){ erro(res); return; }
+        depois(editingKitId);
       });
     } else {
       supabase.from("kits").insert(kitPayload).select().single().then(function(res){
-        if (res.error){ showMsg("Erro ao salvar: " + res.error.message, true); return; }
-        salvarOpcoes(res.data.id, opcoes);
+        if (res.error){ erro(res); return; }
+        depois(res.data.id);
       });
     }
+  }
+
+  function liberarBotaoSalvar(){
+    var b = document.getElementById("btnSaveForm");
+    if (b){ b.disabled = false; b.textContent = "Salvar"; }
   }
 
   function salvarOpcoes(kitId, opcoes){
     // Abordagem simples: apaga as opções antigas e insere as atuais do formulário
     supabase.from("kit_opcoes").delete().eq("kit_id", kitId).then(function(res){
-      if (res.error){ showMsg("Erro ao salvar opções: " + res.error.message, true); return; }
+      if (res.error){ liberarBotaoSalvar(); showMsg("Erro ao salvar opções: " + res.error.message, true); return; }
             var novasOpcoes = opcoes.map(function(o){
         return { kit_id: kitId, label: o.label, preco: o.preco, preco_promocional: o.preco_promocional, itens: o.itens, ordem: o.ordem, tamanho: o.tamanho };
       });
       supabase.from("kit_opcoes").insert(novasOpcoes).then(function(res2){
-        if (res2.error){ showMsg("Erro ao salvar opções: " + res2.error.message, true); return; }
+        if (res2.error){ liberarBotaoSalvar(); showMsg("Erro ao salvar opções: " + res2.error.message, true); return; }
         closeForm();
         showMsg("Kit salvo com sucesso!");
         loadKits();

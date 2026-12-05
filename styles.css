@@ -231,6 +231,13 @@
     opacity:0.35;
   }
   .kit-icon-wrap svg{width:52px; height:52px; position:relative; z-index:1;}
+  .kit-icon-wrap.has-foto{width:96px; height:96px;}
+  .kit-icon-wrap.has-foto::before{opacity:0.45;}
+  .kit-icon-wrap img{
+    position:relative; z-index:1;
+    width:100%; height:100%; object-fit:contain;
+    filter:drop-shadow(0 8px 12px rgba(0,0,0,0.55));
+  }
   .kit-info{flex:1; min-width:0;}
   .kit-info h3{font-size:1.08rem; color:var(--cream); margin-bottom:4px;}
   .kit-tag{font-size:0.72rem; color:var(--cream-dim); margin-bottom:8px; display:block;}
@@ -522,6 +529,8 @@
     .kit-card:hover{transform:translateY(-4px); border-color:var(--gold);}
     .kit-icon-wrap{width:96px; height:96px; margin-bottom:6px;}
     .kit-icon-wrap svg{width:64px; height:64px;}
+    .kit-icon-wrap.has-foto{width:150px; height:130px; margin-bottom:10px;}
+    .kit-icon-wrap.has-foto::before{inset:10px 0 0;}
     .price-row{justify-content:center;}
     .kit-cta{width:auto; padding:9px 22px;}
 
