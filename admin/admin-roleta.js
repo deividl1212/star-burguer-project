@@ -303,7 +303,7 @@
     roletaHistoricoList.innerHTML = '<p style="color:var(--cream-dim); font-size:0.85rem;">Carregando...</p>';
     getClient()
       .from("roleta_tokens")
-                 .select("id, telefone, nome_cliente, status, criado_em, girado_em, resgatado, expira_em, roleta_premios ( nome )")
+                 .select("id, token, telefone, nome_cliente, status, criado_em, girado_em, resgatado, expira_em, roleta_premios ( nome )")
       .order("criado_em", { ascending: false })
       .limit(200)
       .then(function(res){
@@ -331,19 +331,22 @@
       return;
     }
     roletaHistoricoList.innerHTML = giros.map(function(g){
-      var badge, detalheTxt;
+      var badge, detalheTxt, acoes = "";
       if (g.status === "disponivel"){
         badge = badgeStatus("AGUARDANDO GIRO", "#A99B8C");
         detalheTxt = "";
+        acoes = '<button class="icon-btn" title="Compartilhar o link do giro" data-share-giro="' + g.id + '">📤</button>';
             } else if (g.resgatado){
         badge = badgeStatus("USADO", "#5C8A3A");
         detalheTxt = (g.roleta_premios ? g.roleta_premios.nome : "prêmio");
       } else if (g.expira_em && new Date(g.expira_em) < new Date()){
         badge = badgeStatus("EXPIRADO", "#8A8A8A");
-        detalheTxt = (g.roleta_premios ? g.roleta_premios.nome : "prêmio");
+        detalheTxt = (g.roleta_premios ? g.roleta_premios.nome : "prêmio") + " · venceu em " + dataBR(g.expira_em);
+        acoes = '<button class="icon-btn" title="Reativar o prêmio" data-reativar-giro="' + g.id + '">🔄</button>';
       } else {
         badge = badgeStatus("PENDENTE", "#D4AF37");
-        detalheTxt = (g.roleta_premios ? g.roleta_premios.nome : "prêmio");
+        detalheTxt = (g.roleta_premios ? g.roleta_premios.nome : "prêmio") + (g.expira_em ? " · vale até " + dataBR(g.expira_em) : "");
+        acoes = '<button class="icon-btn" title="Compartilhar o prêmio com o cliente" data-share-giro="' + g.id + '">📤</button>';
       }
       return (
         '<div class="kit-row">' +
@@ -352,11 +355,28 @@
             '<span>' + detalheTxt + (detalheTxt ? ' · ' : '') + 'gerado em ' + formatarData(g.criado_em) + (g.girado_em ? " · girou em " + formatarData(g.girado_em) : "") + '</span>' +
           '</div>' +
           '<div class="kit-row-actions">' +
+            acoes +
             '<button class="icon-btn danger" title="Excluir este giro" data-delete-giro="' + g.id + '">🗑</button>' +
           '</div>' +
         '</div>'
       );
     }).join("");
+
+    function acharGiro(id){ return giros.find(function(x){ return x.id === id; }); }
+
+    roletaHistoricoList.querySelectorAll("[data-share-giro]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var g = acharGiro(btn.getAttribute("data-share-giro"));
+        if (g) compartilharGiro(g);
+      });
+    });
+
+    roletaHistoricoList.querySelectorAll("[data-reativar-giro]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var g = acharGiro(btn.getAttribute("data-reativar-giro"));
+        if (g) reativarPremio(g);
+      });
+    });
 
     roletaHistoricoList.querySelectorAll("[data-delete-giro]").forEach(function(btn){
       btn.addEventListener("click", function(){
@@ -368,6 +388,50 @@
       });
     });
   }
+  /* Reativa um prêmio vencido: nova validade a partir de agora */
+  function reativarPremio(g){
+    var premio = g.roleta_premios ? g.roleta_premios.nome : "prêmio";
+    var resp = prompt('Reativar "' + premio + '" de ' + (g.nome_cliente || g.telefone) + '.\n\nPor quantos dias o prêmio vai valer a partir de hoje?', "15");
+    if (resp === null) return;
+    var dias = parseInt(resp, 10);
+    if (isNaN(dias) || dias < 1 || dias > 365){
+      showMsgEm(roletaHistoricoMsg, "Informe um número de dias entre 1 e 365.", true);
+      return;
+    }
+    var novaValidade = new Date(Date.now() + dias * 86400000);
+    novaValidade.setHours(23, 59, 59, 0);
+    getClient().from("roleta_tokens").update({ expira_em: novaValidade.toISOString() }).eq("id", g.id).select("id").then(function(res){
+      if (res.error){ showMsgEm(roletaHistoricoMsg, "Erro ao reativar: " + res.error.message, true); return; }
+      if (!res.data || !res.data.length){ showMsgEm(roletaHistoricoMsg, "Não foi possível reativar (sem permissão para alterar).", true); return; }
+      showMsgEm(roletaHistoricoMsg, "Prêmio reativado até " + dataBR(novaValidade.toISOString()) + ". Toque em 📤 para avisar o cliente.");
+      loadHistoricoRoleta();
+    });
+  }
+
+  /* Abre o menu de compartilhar do celular (ou WhatsApp no computador) */
+  function compartilharGiro(g){
+    var nome = g.nome_cliente || "";
+    var texto, link, titulo;
+    if (g.status === "disponivel"){
+      titulo = "🎁 Roleta Star Burguer";
+      link = ROLETA_URL_BASE + "?token=" + g.token;
+      texto = "🔥 Você ganhou 1 giro GRÁTIS na Roleta de Prêmios da Star Burguer! Desconto, frete grátis ou brinde podem ser seus 🎉 Vale só uma vez, então corre e gira agora:";
+    } else {
+      var premio = g.roleta_premios ? g.roleta_premios.nome : "um prêmio";
+      titulo = "🎁 Seu prêmio Star Burguer";
+      link = window.location.origin + "/?premio=" + g.token;
+      texto = "Olá" + (nome ? ", " + nome : "") + "! 🎁 Seu prêmio da roleta da Star Burguer está ativo: *" + premio + "*" +
+        (g.expira_em ? " (vale até " + dataBR(g.expira_em) + ")" : "") +
+        ". Toque no link: o prêmio já entra aplicado no seu pedido, sem precisar digitar nada.";
+    }
+
+    if (navigator.share){
+      navigator.share({ title: titulo, text: texto, url: link }).catch(function(){ /* cancelado */ });
+    } else {
+      window.open("https://wa.me/55" + g.telefone + "?text=" + encodeURIComponent(texto + "\n\n📲 " + link), "_blank");
+    }
+  }
+
   /* ============================================================
      PEDIDOS — histórico agrupado por telefone
      ============================================================ */
