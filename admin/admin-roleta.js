@@ -403,13 +403,18 @@
     getClient().from("roleta_tokens").update({ expira_em: novaValidade.toISOString() }).eq("id", g.id).select("id").then(function(res){
       if (res.error){ showMsgEm(roletaHistoricoMsg, "Erro ao reativar: " + res.error.message, true); return; }
       if (!res.data || !res.data.length){ showMsgEm(roletaHistoricoMsg, "Não foi possível reativar (sem permissão para alterar).", true); return; }
-      showMsgEm(roletaHistoricoMsg, "Prêmio reativado até " + dataBR(novaValidade.toISOString()) + ". Toque em 📤 para avisar o cliente.");
+      showMsgEm(roletaHistoricoMsg, "Prêmio reativado até " + dataBR(novaValidade.toISOString()) + ".");
       loadHistoricoRoleta();
+      g.expira_em = novaValidade.toISOString();
+      if (confirm("Prêmio reativado! Quer avisar o cliente agora?")){
+        compartilharGiro(g, { reativado: true });
+      }
     });
   }
 
   /* Abre o menu de compartilhar do celular (ou WhatsApp no computador) */
-  function compartilharGiro(g){
+  function compartilharGiro(g, opcoes){
+    opcoes = opcoes || {};
     var nome = g.nome_cliente || "";
     var texto, link, titulo;
     if (g.status === "disponivel"){
@@ -420,9 +425,17 @@
       var premio = g.roleta_premios ? g.roleta_premios.nome : "um prêmio";
       titulo = "🎁 Seu prêmio Star Burguer";
       link = window.location.origin + "/?premio=" + g.token;
-      texto = "Olá" + (nome ? ", " + nome : "") + "! 🎁 Seu prêmio da roleta da Star Burguer está ativo: *" + premio + "*" +
-        (g.expira_em ? " (vale até " + dataBR(g.expira_em) + ")" : "") +
-        ". Toque no link: o prêmio já entra aplicado no seu pedido, sem precisar digitar nada.";
+      var validadeTxt = g.expira_em ? dataBR(g.expira_em) : "";
+      if (opcoes.reativado){
+        texto = "Olá" + (nome ? ", " + nome : "") + "! 😊 Vimos que você acabou esquecendo de usar o seu prêmio da roleta da Star Burguer: *" + premio + "*.\n\n" +
+          "Mas, como a gente pensa sempre em você, *reativamos o seu cupom* 🎁" +
+          (validadeTxt ? " Agora ele vale até *" + validadeTxt + "*." : "") + "\n\n" +
+          "É só tocar no link: o prêmio já entra aplicado no seu pedido, sem precisar digitar nada. Aproveite! 🍔🔥";
+      } else {
+        texto = "Olá" + (nome ? ", " + nome : "") + "! 🎁 Seu prêmio da roleta da Star Burguer está ativo: *" + premio + "*" +
+          (validadeTxt ? " (vale até " + validadeTxt + ")" : "") +
+          ". Toque no link: o prêmio já entra aplicado no seu pedido, sem precisar digitar nada.";
+      }
     }
 
     if (navigator.share){
