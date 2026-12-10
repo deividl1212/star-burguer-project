@@ -61,6 +61,12 @@
   var adicionaisCache = [];
   var editingAdicionalId = null;
   function showMsg(text, isError){
+    // Com o formulário aberto, o erro aparece dentro dele (a mensagem da lista fica escondida atrás)
+    var erroForm = document.getElementById("fKitErro");
+    if (erroForm && formOverlay.classList.contains("open")){
+      erroForm.textContent = isError ? text : "";
+      erroForm.style.color = "var(--red)";
+    }
     adminMsg.textContent = text;
     adminMsg.style.color = isError ? "var(--red)" : "var(--cream-dim)";
     if (text){ setTimeout(function(){ adminMsg.textContent = ""; }, 3000); }
@@ -344,6 +350,7 @@
       '<p class="hint">Cada opção é uma variação de tamanho/preço do mesmo kit (ex: 6 carnes vs 10 carnes). Todo kit precisa de pelo menos uma opção.</p>' +
       '<div id="opcoesContainer">' + opcoesIniciais.map(function(o, i){ return opcaoCardHTML(o, i); }).join("") + '</div>' +
       '<button type="button" class="btn-add-opcao" id="btnAddOpcao">+ adicionar outra opção de preço</button>' +
+      '<p class="admin-msg" id="fKitErro" role="alert"></p>' +
 
       '<div class="form-actions">' +
         '<button type="button" class="btn-cancel" id="btnCancelForm">Cancelar</button>' +
