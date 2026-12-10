@@ -110,8 +110,8 @@
       var st = statusDe(b);
       return (
         '<div class="kit-row ' + (st.txt === "NO AR" ? "" : "inativo") + '" data-id="' + b.id + '">' +
-          '<div style="display:flex; align-items:center; gap:12px; min-width:0;">' +
-            '<img src="' + esc(b.imagem_url) + '" alt="" style="width:96px; height:48px; object-fit:cover; border-radius:6px; flex-shrink:0;">' +
+          '<div class="banner-row-main">' +
+            '<img class="banner-row-thumb" src="' + esc(b.imagem_url) + '" alt="">' +
             '<div class="kit-row-info">' +
               '<h3>' + badge(st.txt, st.cor) + esc(b.titulo) + '</h3>' +
               '<span>' + periodoTxt(b) + ' · ' + linkTxt(b) + (b.contador_ativo ? ' · ⏱ com relógio' : '') + '</span>' +

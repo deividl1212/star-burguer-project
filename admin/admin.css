@@ -236,3 +236,25 @@ a{color:var(--gold); text-decoration:none;}
   .admin-subtabs{ width:100%; }
   .admin-subtab{ flex:1; padding:8px 6px; }
 }
+
+/* ---------- Linhas das listas (kits, banners, cupons, roleta...) ---------- */
+.banner-row-main{ display:flex; align-items:center; gap:12px; min-width:0; flex:1; }
+.banner-row-thumb{ width:96px; height:48px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+
+@media (max-width:600px){
+  .kit-row{ flex-wrap:wrap; align-items:flex-start; gap:12px; padding:14px; }
+  .kit-row-info, .banner-row-main{ flex:1 1 100%; }
+  .kit-row-info h3{ font-size:0.98rem; line-height:1.25; overflow-wrap:anywhere; }
+  .kit-row-info h3 > span{ vertical-align:middle; margin-bottom:4px; }
+  .kit-row-info span{ display:block; line-height:1.4; }
+  .kit-row-info h3 > span{ display:inline-block; }
+  .kit-row-actions{
+    flex:1 1 100%; justify-content:flex-end; flex-wrap:wrap;
+    padding-top:10px; border-top:1px solid var(--line);
+  }
+  .icon-btn{ width:40px; height:40px; font-size:1rem; }
+
+  /* Banner: arte em largura total, texto embaixo */
+  .banner-row-main{ flex-direction:column; align-items:stretch; }
+  .banner-row-thumb{ width:100%; height:auto; aspect-ratio:2 / 1; border-radius:10px; }
+}
