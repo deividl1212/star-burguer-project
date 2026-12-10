@@ -63,6 +63,23 @@
       if (btn) btn.classList.toggle("active", ativa);
       if (item.sectionEl) item.sectionEl.classList.toggle("hidden", !ativa);
     });
+
+    // Aba principal "Roleta" agrupa Giros / Prêmios / Histórico
+    var ehRoleta = SUBABAS_ROLETA.indexOf(tabIdAlvo) !== -1;
+    if (ehRoleta) ultimaSubabaRoleta = tabIdAlvo;
+    var btnRoleta = document.getElementById("tabRoleta");
+    var barra = document.getElementById("roletaSubtabs");
+    if (btnRoleta) btnRoleta.classList.toggle("active", ehRoleta);
+    if (barra) barra.classList.toggle("hidden", !ehRoleta);
+  }
+
+  var SUBABAS_ROLETA = ["tabRoletaGiros", "tabRoletaPremios", "tabRoletaHistorico"];
+  var ultimaSubabaRoleta = "tabRoletaGiros";
+  var btnAbaRoleta = document.getElementById("tabRoleta");
+  if (btnAbaRoleta){
+    btnAbaRoleta.addEventListener("click", function(){
+      document.getElementById(ultimaSubabaRoleta).click();
+    });
   }
 
   TODAS_SECOES.forEach(function(item){

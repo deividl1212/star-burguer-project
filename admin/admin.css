@@ -211,3 +211,28 @@ a{color:var(--gold); text-decoration:none;}
   background: var(--gold, #D4AF37);
   color: #1a1a1a;
 }
+/* ---------- Abas organizadas (web e mobile) ---------- */
+.admin-tabs{ flex-wrap:wrap; overflow-x:visible; gap:8px; margin-bottom:14px; }
+.admin-tab{ padding:9px 18px; }
+
+/* Sub-abas da Roleta: controle segmentado logo abaixo das abas */
+.admin-subtabs{
+  display:flex; gap:4px; padding:4px; margin:0 0 20px;
+  width:fit-content; max-width:100%;
+  background:var(--bg-elev-2); border:1px solid var(--line); border-radius:var(--radius-pill);
+}
+.admin-subtabs.hidden{ display:none; }
+.admin-subtab{
+  background:transparent; border:0; color:var(--cream-dim);
+  padding:8px 18px; border-radius:var(--radius-pill);
+  font-size:0.82rem; font-weight:600; white-space:nowrap;
+}
+.admin-subtab:hover{ color:var(--cream); }
+.admin-subtab.active{ background:var(--gold); color:#1a1a1a; }
+
+@media (max-width:600px){
+  .admin-tabs{ display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); }
+  .admin-tab{ padding:9px 8px; font-size:0.8rem; text-align:center; }
+  .admin-subtabs{ width:100%; }
+  .admin-subtab{ flex:1; padding:8px 6px; }
+}
