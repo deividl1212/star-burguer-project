@@ -110,7 +110,7 @@
     kitsList.innerHTML = '<p style="color:var(--cream-dim); font-size:0.85rem;">Carregando...</p>';
         supabase
       .from("kits")
-     .select("id, nome, descricao, tier, ativo, ordem, destaque, imagem_url, imagem_path, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
+     .select("*, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
       .order("destaque", { ascending: false })
       .order("ordem", { ascending: true })
       .then(function(res){
@@ -338,6 +338,7 @@
       '</div>' +
      '<div class="toggle-ativo"><input type="checkbox" id="fAtivo" ' + (!kit || kit.ativo ? "checked" : "") + '><label for="fAtivo" style="margin:0;">Kit ativo (visível no site)</label></div>' +
       '<div class="toggle-ativo"><input type="checkbox" id="fDestaque" ' + (kit && kit.destaque ? "checked" : "") + '><label for="fDestaque" style="margin:0;">⭐ Destaque (Oferta da Semana)</label></div>' +
+      '<div class="toggle-ativo"><input type="checkbox" id="fPulsar" ' + (kit && kit.pulsar ? "checked" : "") + '><label for="fPulsar" style="margin:0;">💫 Card pulsando (chamar atenção no site)</label></div>' +
 
       '<div class="opcoes-title">Opções de preço</div>' +
       '<p class="hint">Cada opção é uma variação de tamanho/preço do mesmo kit (ex: 6 carnes vs 10 carnes). Todo kit precisa de pelo menos uma opção.</p>' +
@@ -397,6 +398,7 @@
     var tier = document.getElementById("fTier").value;
     var ativo = document.getElementById("fAtivo").checked;
     var destaque = document.getElementById("fDestaque").checked;
+    var pulsar = document.getElementById("fPulsar").checked;
 
     if (!nome){ showMsg("Informe o nome do kit.", true); return; }
 
@@ -423,7 +425,7 @@
       showMsg("Preencha rótulo e preço em todas as opções. O preço promocional (se usado) deve ser menor que o preço normal.", true);
       return;
     }
-   var kitPayload = { nome: nome, descricao: descricao, tier: tier, ativo: ativo, destaque: destaque };
+   var kitPayload = { nome: nome, descricao: descricao, tier: tier, ativo: ativo, destaque: destaque, pulsar: pulsar };
     var kitAntigo = editingKitId ? kitsCache.find(function(k){ return k.id === editingKitId; }) : null;
     var pathAntigo = kitAntigo ? kitAntigo.imagem_path : null;
 

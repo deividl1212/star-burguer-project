@@ -971,3 +971,21 @@
 footer .footer-social{order:0; width:100%; margin:0 0 18px; gap:10px;}
 footer .footer-social .nav-icon-btn{padding:9px 14px; font-size:0.78rem;}
 footer .footer-social .nav-icon-label{display:inline;}
+
+/* ---------- Kit pulsando (marcado no admin) ---------- */
+@keyframes kitPulsar{
+  0%, 100%{ box-shadow:0 0 0 0 rgba(255,106,19,0.55), 0 0 14px rgba(245,179,25,0.25); }
+  50%{ box-shadow:0 0 0 7px rgba(255,106,19,0), 0 0 30px rgba(245,179,25,0.55); }
+}
+@keyframes kitPulsarEscala{
+  0%, 100%{ transform:scale(1); }
+  50%{ transform:scale(1.025); }
+}
+.kit-card.kit-pulsando{
+  border-color:var(--gold);
+  animation:kitPulsar 1.6s ease-in-out infinite, kitPulsarEscala 1.6s ease-in-out infinite;
+}
+.kit-card.kit-pulsando:hover{ animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce){
+  .kit-card.kit-pulsando{ animation:none; box-shadow:0 0 22px rgba(245,179,25,0.45); }
+}

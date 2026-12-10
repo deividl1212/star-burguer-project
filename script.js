@@ -96,7 +96,7 @@
 
     return client
       .from("kits")
-      .select("id, nome, descricao, tier, ativo, ordem, destaque, imagem_url, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
+      .select("*, kit_opcoes ( id, label, preco, preco_promocional, itens, ordem, tamanho )")
       .eq("ativo", true)
       .order("destaque", { ascending: false })
       .order("ordem", { ascending: true })
@@ -116,6 +116,7 @@
             desc: row.descricao,
             destaque: !!row.destaque,
             imagemUrl: row.imagem_url || null,
+            pulsar: !!row.pulsar,
             opcoes: opcoesOrdenadas.map(function(o){
               return { label: o.label, preco: Number(o.preco), precoPromocional: o.preco_promocional != null ? Number(o.preco_promocional) : null, itens: o.itens || [], tamanho: o.tamanho || null };
             })
@@ -446,7 +447,7 @@
       var opcaoDoMenorPreco = kit.opcoes[precosEfetivos.indexOf(min)];
       var temPromo = opcaoDoMenorPreco.precoPromocional != null;
       return (
-        '<div class="kit-card ' + (kit.tier === "premium" ? "tier-premium" : "") + (kit.destaque ? " kit-destaque" : "") + '" data-kit="' + kit.id + '">' +
+        '<div class="kit-card ' + (kit.tier === "premium" ? "tier-premium" : "") + (kit.destaque ? " kit-destaque" : "") + (kit.pulsar ? " kit-pulsando" : "") + '" data-kit="' + kit.id + '">' +
           (kit.destaque ? '<span class="destaque-badge">🔥 Oferta da semana</span>' : '') +
           '<div class="kit-icon-wrap' + (kit.imagemUrl ? ' has-foto' : '') + '" style="--tier-color:' + kit.tierColor + '">' +
             (kit.imagemUrl
