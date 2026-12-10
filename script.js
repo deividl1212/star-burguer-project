@@ -1701,6 +1701,8 @@
     lista.forEach(function(b, i){
       var slide = document.createElement("div");
       slide.className = "banner-slide";
+      var fimMs = b.fim_em ? new Date(b.fim_em).getTime() : NaN;
+      if (!isNaN(fimMs)) slide.setAttribute("data-fim-ms", String(fimMs));
 
       var contador = criarContador(b);
       if (contador) slide.appendChild(contador);
@@ -1737,7 +1739,7 @@
         var d = document.createElement("button");
         d.type = "button";
         d.setAttribute("aria-label", "Ir para a promoção " + (i + 1));
-        d.addEventListener("click", function(){ irParaBanner(i); });
+        d.addEventListener("click", function(){ irParaBanner(dots.indexOf(d)); });
         dotsWrap.appendChild(d);
         dots.push(d);
       });
@@ -1774,10 +1776,10 @@
     function proximo(){
       if (!track.clientWidth) return;
       var atual = Math.round(track.scrollLeft / track.clientWidth);
-      irParaBanner((atual + 1) % lista.length);
+      irParaBanner((atual + 1) % slides.length);
     }
     function iniciar(){
-      if (lista.length > 1 && !reduzMovimento && !timer) timer = setInterval(proximo, 5000);
+      if (slides.length > 1 && !reduzMovimento && !timer) timer = setInterval(proximo, 5000);
     }
     function parar(){
       clearInterval(timer);
@@ -1791,8 +1793,50 @@
     wrap.addEventListener("focusin", parar);
     wrap.addEventListener("focusout", iniciar);
     document.addEventListener("visibilitychange", function(){
-      if (document.hidden) parar(); else iniciar();
+      if (document.hidden) parar(); else { removerExpirados(); iniciar(); }
     });
+
+    /* Tira do carrossel, na hora, os banners cujo horário de fim já passou */
+    function removerExpirados(){
+      var agora = Date.now();
+      Array.prototype.slice.call(slides).forEach(function(slide){
+        var fim = Number(slide.getAttribute("data-fim-ms"));
+        if (fim && fim <= agora) removerSlide(slide);
+      });
+    }
+
+    function removerSlide(slide){
+      var idx = Array.prototype.indexOf.call(slides, slide);
+      if (idx < 0) return;
+      var atual = track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+      slide.remove();
+      if (dots[idx]){ dots[idx].remove(); dots.splice(idx, 1); }
+
+      if (!slides.length){
+        parar();
+        wrap.remove();
+        return;
+      }
+      if (slides.length < 2){
+        parar();
+        if (dotsWrap) dotsWrap.remove();
+        dots = [];
+      }
+      if (atual > idx) atual--;
+      atual = Math.min(atual, slides.length - 1);
+      track.scrollTo({ left: atual * track.clientWidth, behavior: "auto" });
+      marcarPonto();
+    }
+
+    Array.prototype.forEach.call(slides, function(slide){
+      var fim = Number(slide.getAttribute("data-fim-ms"));
+      var espera = fim - Date.now();
+      // setTimeout aceita no máximo ~24 dias; prazos maiores saem ao recarregar a página
+      if (fim && espera > 0 && espera < 2147483647){
+        setTimeout(removerExpirados, espera + 500);
+      }
+    });
+    removerExpirados();
     iniciar();
   }
 
